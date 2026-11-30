@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le jeux de Tinka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff1ff;--fg:#0f2a4a;--muted:#46688f;--card:#fff;--line:#b7d4ee;--btn:#e8265f;--btn-fg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a2e;--fg:#eaf4ff;--muted:#8fb0d4;--card:#142844;--line:#2a4a72;--btn:#ff5c8a;--btn-fg:#1a0610}}
+:root[data-theme="dark"]{--bg:#0b1a2e;--fg:#eaf4ff;--muted:#8fb0d4;--card:#142844;--line:#2a4a72;--btn:#ff5c8a;--btn-fg:#1a0610}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{min-height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+h1{margin:0;font-size:clamp(30px,7vw,46px);font-weight:700}
+h2{margin:0;font-size:26px}
+p{margin:0;color:var(--muted)}
+.view{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:640px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-weight:500;font-size:17px;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 20px;cursor:pointer}
+button:focus-visible,#cv:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.primary{background:var(--btn);color:var(--btn-fg);border-color:transparent;font-weight:700;font-size:22px;padding:14px 48px}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#cv{width:100%;max-width:640px;height:auto;border-radius:14px;touch-action:manipulation;cursor:pointer;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;width:100%}
+.skin{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px}
+.skin canvas{width:56px;height:56px}
+.skin[aria-pressed="true"]{border-color:var(--btn);border-width:3px}
+#mlist{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+#mlist li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.mt{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--btn)}
+</style>
+</head>
+<body>
+<h1>Le jeux de Tinka</h1>
+
+<main id="menu" class="view">
+  <p>Choisis ta difficulté</p>
+  <div id="diff" class="row seg"></div>
+  <button class="primary" data-go="game" type="button">Jouer</button>
+  <div class="row">
+    <button data-go="shop" type="button">Boutique</button>
+    <button data-go="missions" type="button">Missions · <span id="stars">0</span> terminées</button>
+  </div>
+  <p id="records"></p>
+</main>
+
+<section id="shop" class="view" hidden>
+  <h2>Boutique</h2>
+  <p>Tous les skins sont gratuits. Choisis ton bloc !</p>
+  <div id="skins" class="grid"></div>
+  <button data-go="menu" type="button">Retour</button>
+</section>
+
+<section id="missions" class="view" hidden>
+  <h2>Missions</h2>
+  <p><span id="mstars">0</span> sur 6 terminées</p>
+  <ul id="mlist"></ul>
+  <button data-go="menu" type="button">Retour</button>
+</section>
+
+<section id="game" class="view" hidden>
+  <canvas id="cv" width="600" height="300" tabindex="0" aria-label="Zone de jeu : touche pour sauter"></canvas>
+  <p>Touche l’écran, clique ou appuie sur Espace pour sauter.</p>
+  <button data-go="menu" type="button">Menu</button>
+</section>
+
+<script>
+const $=s=>document.querySelector(s);
+const DIFF={
+  facile:{n:'Facile',s0:4,acc:.002,max:9,minF:60,baseF:100,wide:0,wMax:44,hMax:60},
+  moyen:{n:'Moyen',s0:5,acc:.003,max:12,minF:48,baseF:90,wide:.15,wMax:50,hMax:70},
+  difficile:{n:'Difficile',s0:6.5,acc:.004,max:15,minF:42,baseF:80,wide:.25,wMax:56,hMax:80}
+};
+const MAPS=[
+  {n:'Prairie',sky:['#1a4f8a','#6fc3ff'],gr:'#2dd4a7',da:'#1fa882',ob:'#ff3d71'},
+  {n:'Nuit',sky:['#05060f','#2a2f6b'],gr:'#3a3f8f',da:'#2c3070',ob:'#ffd23f'},
+  {n:'Désert',sky:['#ff9a5a','#ffe0a3'],gr:'#e6b566',da:'#c99445',ob:'#7a3b1d'},
+  {n:'Neige',sky:['#7fb4d9','#eaf6ff'],gr:'#ffffff',da:'#cfe4f2',ob:'#2b6cb0'},
+  {n:'Volcan',sky:['#2b0a0a','#a32a12'],gr:'#4a1d17',da:'#6e2a20',ob:'#ff9a1f'}
+];
+const SKINS=[['Jaune','#ffd23f'],['Rose','#ff7eb6'],['Vert','#3ddc84'],['Bleu','#4aa3ff'],['Violet','#a066ff'],['Orange','#ff8a3d'],['Arc-en-ciel','rainbow'],['Damier','check']];
+
+let S={skin:0,diff:'moyen',best:{facile:0,moyen:0,difficile:0},games:0,jumps:0,bestRun:0,maps:[],tried:[0]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('tinka-save')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('tinka-save',JSON.stringify(S))}catch(e){}}
+
+const MIS=[
+  ['Fais 3 parties',()=>S.games,3],
+  ['Saute 50 fois',()=>S.jumps,50],
+  ['Atteins 300 points en une partie',()=>S.bestRun,300],
+  ['Atteins 200 points en Difficile',()=>S.best.difficile,200],
+  ['Joue sur 4 maps différentes',()=>S.maps.length,4],
+  ['Essaie 3 skins',()=>S.tried.length,3]
+];
+const stars=()=>MIS.filter(m=>m[1]()>=m[2]).length;
+
+function drawSkin(k,X,x0,y0,s){
+  const f=SKINS[k][1];
+  if(f==='rainbow'){['#ff4d4d','#ffb84d','#ffee4d','#4dff88','#4da6ff','#a64dff'].forEach((c,i)=>{X.fillStyle=c;X.fillRect(x0,y0+i*s/6,s,s/6+1)})}
+  else if(f==='check'){const q=s/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){X.fillStyle=(i+j)%2?'#fff':'#222';X.fillRect(x0+i*q,y0+j*q,q,q)}}
+  else{X.fillStyle=f;X.fillRect(x0,y0,s,s)}
+  const e=s/6;
+  X.fillStyle='#fff';X.fillRect(x0+s*.26,y0+s*.26,e+s*.08,e+s*.08);X.fillRect(x0+s*.6,y0+s*.26,e+s*.08,e+s*.08);
+  X.fillStyle='#0f2a4a';X.fillRect(x0+s*.3,y0+s*.3,e,e);X.fillRect(x0+s*.64,y0+s*.3,e,e);
+  X.strokeStyle='rgba(0,0,0,.35)';X.lineWidth=2;X.strokeRect(x0+1,y0+1,s-2,s-2);
+}
+
+/* Menus */
+const views=['menu','shop','missions','game'];
+let raf=0;
+function show(v){
+  views.forEach(i=>{$('#'+i).hidden=i!==v});
+  cancelAnimationFrame(raf);
+  if(v==='menu')renderMenu();
+  if(v==='shop')renderShop();
+  if(v==='missions')renderMissions();
+  if(v==='game')enter();
+}
+function renderMenu(){
+  const d=$('#diff');d.innerHTML='';
+  Object.keys(DIFF).forEach(k=>{
+    const b=document.createElement('button');b.type='button';b.textContent=DIFF[k].n;
+    b.setAttribute('aria-pressed',S.diff===k);
+    b.onclick=()=>{S.diff=k;save();renderMenu()};
+    d.append(b);
+  });
+  $('#stars').textContent=stars();
+  $('#records').textContent='Records : Facile '+S.best.facile+' · Moyen '+S.best.moyen+' · Difficile '+S.best.difficile;
+}
+function renderShop(){
+  const g=$('#skins');g.innerHTML='';
+  SKINS.forEach((s,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='skin';
+    b.setAttribute('aria-pressed',S.skin===i);
+    const c=document.createElement('canvas');c.width=c.height=56;
+    drawSkin(i,c.getContext('2d'),6,6,44);
+    const n=document.createElement('span');n.textContent=s[0]+(S.skin===i?' ✓':'');
+    b.append(c,n);
+    b.onclick=()=>{S.skin=i;if(!S.tried.includes(i))S.tried.push(i);save();renderShop()};
+    g.append(b);
+  });
+}
+function renderMissions(){
+  $('#mlist').innerHTML=MIS.map(m=>{
+    const v=Math.min(m[1](),m[2]),ok=v>=m[2];
+    return '<li><div class="mt"><span>'+m[0]+'</span><b>'+(ok?'Terminée ✓':v+' / '+m[2])+'</b></div><div class="bar"><i style="width:'+(v/m[2]*100)+'%"></i></div></li>';
+  }).join('');
+  $('#mstars').textContent=stars();
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+/* Jeu */
+const cv=$('#cv'),X=cv.getContext('2d'),W=600,H=300,GY=240,PX=60;
+let D=DIFF.moyen,map=MAPS[0],lastMap=-1,p=null,obs=[],speed=5,score=0,state='ready',last=0,dead=0,off=0,spawn=50;
+
+function pickMap(){
+  let i;do{i=Math.random()*MAPS.length|0}while(i===lastMap);
+  lastMap=i;map=MAPS[i];
+  if(!S.maps.includes(i)){S.maps.push(i);save()}
+}
+function enter(){
+  D=DIFF[S.diff];pickMap();p=null;obs=[];score=0;state='ready';
+  last=performance.now();raf=requestAnimationFrame(loop);
+}
+function reset(){
+  p={y:GY-30,vy:0,s:30};obs=[];speed=D.s0;score=0;spawn=50;state='play';last=performance.now();
+}
+function jump(){
+  if(state==='ready'){reset();return}
+  if(state==='over'){if(performance.now()-dead>400){pickMap();reset()}return}
+  if(p.y>=GY-p.s-.1){p.vy=-12.5;S.jumps++}
+}
+function end(){
+  state='over';dead=performance.now();
+  S.games++;S.bestRun=Math.max(S.bestRun,score|0);
+  S.best[S.diff]=Math.max(S.best[S.diff],score|0);
+  save();
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+document.addEventListener('keydown',e=>{
+  if($('#game').hidden||e.target.tagName==='BUTTON')return;
+  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}
+});
+
+function loop(now){
+  raf=requestAnimationFrame(loop);
+  const dt=Math.min(3,(now-last)/16.667||1);last=now;
+  if(state==='play'){
+    p.vy+=.65*dt;p.y+=p.vy*dt;
+    if(p.y>GY-p.s){p.y=GY-p.s;p.vy=0}
+    spawn-=dt;
+    if(spawn<=0){
+      const w=Math.random()<D.wide?70+Math.random()*15:24+Math.random()*(D.wMax-24);
+      obs.push({x:W,w:w,h:30+Math.random()*(D.hMax-30)});
+      spawn=Math.max(D.minF,D.baseF-speed*3)+Math.random()*50;
+    }
+    obs.forEach(o=>{o.x-=speed*dt});
+    obs=obs.filter(o=>o.x+o.w>0);
+    speed=Math.min(D.max,speed+D.acc*dt);
+    score+=speed*dt*.05;off=(off+speed*dt)%40;
+    for(const o of obs){
+      if(PX<o.x+o.w&&PX+p.s>o.x&&p.y+p.s>GY-o.h){end();break}
+    }
+  }
+  draw();
+}
+function txt(t,x,y,size,align){
+  X.font='700 '+size+'px Fredoka,system-ui,sans-serif';X.textAlign=align;
+  X.lineWidth=4;X.strokeStyle='rgba(0,0,0,.55)';X.strokeText(t,x,y);
+  X.fillStyle='#fff';X.fillText(t,x,y);
+}
+function draw(){
+  const g=X.createLinearGradient(0,0,0,GY);g.addColorStop(0,map.sky[0]);g.addColorStop(1,map.sky[1]);
+  X.fillStyle=g;X.fillRect(0,0,W,H);
+  X.fillStyle=map.gr;X.fillRect(0,GY,W,H-GY);
+  X.fillStyle=map.da;
+  for(let i=-1;i<W/40+1;i++)X.fillRect(i*40-off,GY+14,22,5);
+  X.fillStyle=map.ob;
+  obs.forEach(o=>X.fillRect(o.x,GY-o.h,o.w,o.h));
+  drawSkin(S.skin,X,PX,p?p.y:GY-30,30);
+  txt('Map : '+map.n+' · '+D.n,12,28,18,'left');
+  txt('Score : '+(score|0)+'  Record : '+S.best[S.diff],W-12,28,18,'right');
+  if(state==='ready'){txt('Prêt ?',W/2,115,42,'center');txt('Touche pour commencer',W/2,155,22,'center')}
+  if(state==='over'){txt('Perdu !',W/2,115,42,'center');txt('Touche pour rejouer',W/2,155,22,'center')}
+}
+show('menu');
+</script>
+</body>
+</html>

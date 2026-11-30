@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Le jeu de Tinka</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +42,7 @@ h1{font-size:clamp(38px,10vw,68px);line-height:1.05;color:#ffd23f;-webkit-text-s
 /* Jeu en plein écran */
 #game{margin:0;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;background:#000;z-index:10;display:block}
 #cv{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#hud{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+#hud{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));display:flex;gap:8px;z-index:5}
 #hud button,#end button{background:rgba(255,255,255,.92);color:#0f2a4a;border-color:transparent}
 #hud button{padding:6px 12px;font-size:15px}
 #end{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -75,6 +76,16 @@ button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 rgba(1
 #mlist .jauge{height:10px;border-radius:6px;background:#dbe8f5;overflow:hidden;display:block}
 #mlist .jauge i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
 @media (max-height:500px){.home{gap:12px}.home .big{font-size:24px;padding:10px 50px}}
+.close{position:sticky;top:calc(6px + env(safe-area-inset-top,0px));align-self:flex-end;width:46px;height:46px;margin:-6px -6px -46px 0;padding:0;border-radius:50%;font-size:22px;line-height:1;z-index:6;background:#fff;color:#0f2a4a}
+#tourne{display:none;position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-weight:700;font-size:16px;text-shadow:0 2px 4px rgba(0,0,0,.75);pointer-events:none}
+@media (orientation:portrait) and (max-width:700px){#tourne:not([hidden]){display:block}}
+#confirm{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+#confirm .box{background:#fff;color:#0f2a4a;border-radius:20px;padding:20px 24px;text-align:center;max-width:340px;display:flex;flex-direction:column;gap:10px}
+#confirm .box p{color:#46688f}
+#confirm .go{background:#e8265f;color:#fff;border-color:transparent}
+html,body{overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -94,53 +105,65 @@ button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 rgba(1
 </main>
 
 <section id="map" class="view" hidden>
+  <button class="close" data-go="menu" type="button" aria-label="Fermer">✕</button>
   <h2>Carte des niveaux</h2>
   <p class="bourse"></p>
   <div id="mondes" class="row"></div>
   <div id="carte"></div>
   <div id="barre">
     <p id="info"></p>
-    <div class="row"><button data-go="menu" type="button">Retour</button><button class="primary" id="play" type="button">C’est parti !</button></div>
+    <div class="row"><button class="primary" id="play" type="button">C’est parti !</button></div>
   </div>
 </section>
 
 <section id="shop" class="view" hidden>
+  <button class="close" data-go="menu" type="button" aria-label="Fermer">✕</button>
   <h2>Casier</h2>
   <p class="bourse"></p>
   <p id="msg">Gagne des pièces dans les niveaux pour débloquer de nouveaux personnages.</p>
   <div id="skins" class="grid"></div>
-  <button data-go="menu" type="button">Retour</button>
+  
 </section>
 
 <section id="store" class="view" hidden>
+  <button class="close" data-go="menu" type="button" aria-label="Fermer">✕</button>
   <h2>Boutique</h2>
   <p>Des packs de pièces pour aller plus vite. Merci de soutenir le jeu !</p>
   <div id="packs" class="grid"></div>
-  <button data-go="menu" type="button">Retour</button>
+  
 </section>
 
 <section id="missions" class="view" hidden>
+  <button class="close" data-go="menu" type="button" aria-label="Fermer">✕</button>
   <h2>Missions</h2>
   <p id="mtotal"></p>
   <div id="mlist"></div>
-  <button data-go="menu" type="button">Retour</button>
+  
 </section>
 
 <section id="settings" class="view" hidden>
+  <button class="close" data-go="menu" type="button" aria-label="Fermer">✕</button>
   <h2>Réglages</h2>
   <button id="sound" type="button"></button>
   <button id="music" type="button"></button>
   <button id="raz" type="button">Effacer ma progression</button>
-  <button data-go="menu" type="button">Retour</button>
+  
 </section>
 
 <section id="game" hidden>
   <canvas id="cv" aria-label="Zone de jeu : touche pour sauter, touche encore pour le double saut"></canvas>
   <div id="hud">
     <button id="pause" type="button">Pause</button>
-    <button id="quit" type="button">Carte</button>
-    <button id="savequit" type="button">💾 Sauver</button>
+    <button id="quit" type="button">✕ Quitter</button>
   </div>
+  <div id="confirm" hidden>
+    <div class="box">
+      <h2>Quitter la partie ?</h2>
+      <p>Tu reviendras à la carte des niveaux.</p>
+      <div class="row"><button id="stay" type="button">Rester</button><button id="leave" class="go" type="button">Quitter</button></div>
+    </div>
+  </div>
+  <div id="tourne" hidden>📱 Tourne ton téléphone pour jouer en grand</div>
   <div id="end" hidden>
     <button id="again" type="button">Rejouer</button>
     <button id="next" class="go" type="button">Niveau suivant</button>
@@ -364,10 +387,38 @@ function renderSettings(){
 
 /* ===== CRÉATION D'UN NIVEAU (toujours le même, pour pouvoir s'entraîner) ===== */
 function hasard(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function structure(i,r,v,d0){
+  const w=i/10|0,j=i%10,out=[],it=[];
+  const kinds=['tour','escalier','trou'];if(j>=2||w)kinds.push('pont');if(j>=3||w)kinds.push('ciel');
+  const t=kinds[Math.floor(r()*kinds.length)];
+  const plat=(d,pw,top,bot,coin)=>{out.push({k:'plat',s:1,d,w:pw,top,bot});if(coin)it.push({d:d+pw/2,y:top+34})};
+  let len=0;
+  if(t==='tour'){const pw=70+r()*50,top=48+r()*(34+w*6);plat(d0,pw,top,0,true);len=pw}
+  else if(t==='escalier'){
+    const n=3+(r()*2|0),sw=54;let x=d0;
+    for(let k=0;k<n;k++){plat(x,sw,28+k*22,0,k===n-1);x+=sw}
+    for(let k=n-2;k>=0;k--){if(r()<.25)break;plat(x,sw,28+k*22,0,false);x+=sw}
+    len=x-d0}
+  else if(t==='trou'){const hw=v*(16+r()*8-(j<2&&!w?4:0));out.push({k:'trou',s:1,d:d0,w:hw});len=hw}
+  else if(t==='pont'){
+    const n=2+(r()<.5?1:0),g=v*(13+r()*6);let x=d0+g;
+    for(let k=0;k<n;k++){const pw=64+r()*30,top=44+r()*(30+w*8);plat(x,pw,top,top-16,true);x+=pw+g}
+    out.push({k:'trou',s:1,d:d0,w:x-d0});len=x-d0}
+  else{   // passage dans les airs : des pics au sol, il faut monter sur les plateformes
+    const n=3+(r()*2|0),g=v*(9+r()*5);let x=d0;
+    for(let k=0;k<n;k++){const pw=62+r()*30,top=k===0?66+r()*30:66+Math.abs(Math.sin(k*1.3+r()))*60;plat(x,pw,top,top-16,true);x+=pw+g}
+    const f0=d0+24,f1=x-g-12;
+    out.push({type:'pics',s:1,d:f0,w:f1-f0,n:Math.max(2,Math.round((f1-f0)/25)),h:44});len=x-g-d0}
+  return{out,it,len};
+}
 function build(i){
   const L=LEVELS[i],r=hasard(1000+i*77),list=[],total=L.t*60;
-  let f=100,wasWall=false;
+  let f=100,wasWall=false;const sitems=[];
   while(f<total-90){
+    if(r()<Math.min(.55,.3+i*.012)){   // une construction
+      const st=structure(i,r,L.v,f*L.v),need=st.len/L.v+30;
+      if(f+need<total-90){list.push(...st.out);sitems.push(...st.it);f+=need+L.gap*.6+r()*L.alea;continue}
+    }
     const k=r();let o;
     if(k<L.mur){o={w:22,h:135,type:'mur'}}
     else if(k<L.mur+L.large){o={w:65+r()*20,h:28+r()*14,type:'bloc'}}
@@ -384,14 +435,14 @@ function build(i){
   const extra=[],kinds=['vol','plaf',...L.haz];
   for(let n=1;n<list.length;n++){
     const a=list[n-1],b=list[n],gp=b.d-(a.d+a.w);
-    if(gp<250||r()>=L.air)continue;
+    if(a.s||b.s||gp<250||r()>=L.air)continue;
     const k=kinds[Math.floor(r()*kinds.length)],mid=(a.d+a.w+b.d)/2;
     if(k==='vol')extra.push({k,w:34,y0:60+r()*45,h:30,d:mid-17});            // bloc flottant
     else if(k==='plaf')extra.push({k,w:36+r()*24,c:128+r()*20,d:mid-30});    // bloc au plafond
     else if(k==='meteor')extra.push({k,w:0,y0:25+r()*105,d:mid});            // météorite
     else{const w=Math.min(60+r()*50+i,L.v*28-24);if(gp>w+40*L.v)extra.push({k,w,d:mid-w/2})}   // lave ou eau : il faut sauter
   }
-  const bas=list.filter(o=>o.type!=='mur'),items=[],q=i/29,dur=i>=5;
+  const bas=list.filter(o=>o.type!=='mur'&&!o.s),items=[],q=i/29,dur=i>=5;
   const choisis=[.2,.5,.8].map(k=>bas[Math.floor(bas.length*k)]);
   // étoiles : 1 en hauteur, 1 très haute (double saut), 1 au ras du sol juste derrière un obstacle
   choisis.forEach((o,n)=>items.push(n===2&&dur?{d:o.d+o.w+26,y:26,star:4}:{d:o.d+o.w/2,y:Math.min(175,o.h+62+q*50+(n===1?25:0)),star:1<<n}));
@@ -399,7 +450,9 @@ function build(i){
   bas.forEach((o,n)=>{if(choisis.includes(o))return;
     if(!dur||n%3===0)items.push({d:o.d+o.w/2,y:Math.min(150,o.h+38+q*40)});
     else if(n%3===1)items.push({d:o.d+o.w+22,y:24})});
-  return{list:list.concat(extra),items,length:total*L.v};
+  const fd=total*L.v-200;   // un bloc puis le mât : il faut sauter pour toucher le drapeau
+  list.push({k:'plat',s:1,d:fd,w:46,top:34,bot:0},{k:'mat',s:1,d:fd+19,w:8,pole:165});
+  return{list:list.concat(extra),items:items.concat(sitems),length:total*L.v};
 }
 
 /* ===== JEU ===== */
@@ -408,37 +461,41 @@ let W=600,H=300,GY=230,scale=1,raf=0,last=0,acc=0;
 let trail=[],gains=0,lv=0,course=null,p=null,dist=0,state='ready',timer=0,parts=[];
 
 function resize(){
-  const cw=cv.clientWidth,ch=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  const cw=cv.clientWidth,ch=cv.clientHeight,dpr=Math.min(window.devicePixelRatio||1,1.5);   // évite un écran trop lourd à dessiner sur téléphone
   if(!cw||!ch)return;
-  scale=Math.min(cw/650,ch/340);
+  scale=Math.min(cw/(cw<ch?540:650),ch/340);
   W=cw/scale;H=ch/scale;
   GY=H-Math.max(70,H*.22);
   cv.width=cw*dpr;cv.height=ch*dpr;
   X.setTransform(dpr*scale,0,0,dpr*scale,0,0);
 }
 addEventListener('resize',()=>{if(!$('#game').hidden)resize()});
+['orientationchange','fullscreenchange','webkitfullscreenchange'].forEach(ev=>addEventListener(ev,()=>{setTimeout(()=>{if(!$('#game').hidden)resize()},250)}));
 
+function lockPaysage(){try{const o=screen.orientation;if(o&&o.lock){const r=o.lock('landscape');if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
 function fullscreen(){
   const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;
-  if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+  if(fn){try{const r=fn.call(el);if(r&&r.then)r.then(lockPaysage).catch(()=>{});else lockPaysage()}catch(e){}}
 }
 function quit(){
+  try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
   const fn=document.exitFullscreen||document.webkitExitFullscreen;
   if((document.fullscreenElement||document.webkitFullscreenElement)&&fn){try{const r=fn.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
   show('menu');
 }
 function start(i){
   lv=i;S.level=i;save();course=build(i);
-  show('game');resize();reset('ready');
+  $('#confirm').hidden=true;show('game');resize();reset('ready');
   last=performance.now();acc=0;raf=requestAnimationFrame(loop);
 }
 function reset(s){
   // p.y = hauteur au-dessus du sol
-  p={y:0,vy:0,jumps:0,rot:0,squash:0};trail=[];gains=0;course.items.forEach(a=>a.pris=false);dist=0;parts=[];timer=0;state=s;
-  $('#end').hidden=true;$('#pause').textContent='Pause';
+  p={y:0,vy:0,jumps:0,rot:0,squash:0,stand:true};trail=[];gains=0;course.items.forEach(a=>a.pris=false);dist=0;parts=[];timer=0;state=s;
+  $('#end').hidden=true;$('#pause').textContent='Pause';$('#tourne').hidden=s!=='ready';
 }
 function jump(){
-  if(state==='ready'){state='play';return}
+  if(!$('#confirm').hidden)return;
+  if(state==='ready'){state='play';$('#tourne').hidden=true;return}
   if(state==='over'){if(timer>25)reset('play');return}
   if(state!=='play'||p.jumps>=2)return;
   if(p.jumps===0){p.vy=12.5;beep(440,.1)}
@@ -454,33 +511,46 @@ function lose(){
   save();burst(PX+PS/2,GY-p.y-PS/2,30);beep(180,.35,0,'sawtooth');
 }
 function win(){
-  state='win';timer=0;S.games++;S.coins+=10;S.total+=10;gains+=10;S.pct[lv]=100;if(S.skin===8)S.antton=S.anttonWin=true;
+  p.floor=34;state='win';timer=0;S.games++;S.coins+=10;S.total+=10;gains+=10;S.pct[lv]=100;if(S.skin===8)S.antton=S.anttonWin=true;
   if(!S.done.includes(lv)){S.done.push(lv);S.level=Math.min(LEVELS.length-1,lv+1)}   // on reprend au niveau suivant
   S.unlocked=Math.max(S.unlocked,Math.min(LEVELS.length,lv+2));
   if(S.done.length>=LEVELS.length)S.unlocked=LEVELS.length;   // tout fini : tous les niveaux sont libres
   save();[523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.14,'triangle'));
 }
+const surTrou=()=>course.list.some(o=>{if(o.k!=='trou')return false;const x=PX+PS+(o.d-dist)+240,c=PX+PS/2;return c>x&&c<x+o.w});
 function step(){
   if(state==='paused'||state==='ready')return;
   timer++;
   parts.forEach(a=>{a.x+=a.vx;a.y+=a.vy;a.vy+=.2;a.life--});
   parts=parts.filter(a=>a.life>0);
+  if(state==='over'&&timer>20){reset('play');return}   // on est mort : la partie repart tout de suite
   if(state==='win'){
     const every=lv%10===9?12:28;
     if(timer%every===0&&timer<600)burst(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),lv%10===5||lv%10===9?40:18);
     if(timer===70){$('#end').hidden=false;$('#next').hidden=lv>=LEVELS.length-1}
   }
   if(state!=='play'&&state!=='win')return;
-  const enAir=p.y>0;
-  p.vy-=G;p.y+=p.vy;
-  if(p.y<=0){if(enAir){p.squash=10;p.rot=0}p.y=0;p.vy=0;p.jumps=0}
+  const enAir=p.y>0&&!p.stand,prev=p.y;
+  p.vy-=G;p.y+=p.vy;p.stand=false;
+  const fl=p.floor||0;
+  if(p.y<=fl&&(fl>0||!surTrou())){if(enAir){p.squash=10;p.rot=0}p.y=fl;p.vy=0;p.jumps=0;p.stand=true}
   else p.rot+=p.jumps===2?.22:.082;
+  if(state==='play'&&p.y<-14){lose();return}   // tombé dans un trou
   if(p.squash>0)p.squash--;
   trail.unshift(p.y);if(trail.length>8)trail.pop();
   if(state!=='play')return;
   dist+=LEVELS[lv].v;
   for(const o of course.list){
     const x=PX+PS+(o.d-dist)+240;
+    if(o.k==='mat'){if(PX+PS>x&&PX<x+o.w&&p.y<o.pole&&p.y+PS>36){win();return}continue}
+    if(o.k==='trou')continue;
+    if(o.k==='plat'){
+      if(PX+PS-3>x&&PX+3<x+o.w){
+        if(p.vy<=0&&prev>=o.top-8&&p.y<=o.top){p.y=o.top;p.vy=0;p.jumps=0;p.stand=true;if(enAir){p.squash=10;p.rot=0}}
+        else if(p.y<o.top-8&&p.y+PS>o.bot+4){lose();return}
+      }
+      continue;
+    }
     if(o.k){
       const hx=PX+PS-3>x&&PX+3<x+o.w;
       const hit=o.k==='vol'?hx&&p.y+PS>o.y0+3&&p.y<o.y0+o.h-3
@@ -505,7 +575,7 @@ function step(){
 }
 function loop(now){
   raf=requestAnimationFrame(loop);
-  acc+=Math.min(100,now-last);last=now;
+  acc+=Math.min(50,now-last);last=now;   // jamais plus de 3 calculs d'un coup : pas d'effet boule de neige
   while(acc>=1000/60){step();acc-=1000/60}   // même vitesse sur tous les écrans
   draw();
 }
@@ -564,7 +634,10 @@ function planetes(motif,disque,T){
 }
 function drawHaz(o,x,c){
   const t=performance.now()/200;
-  if(o.k==='vol'){rect(c,x,GY-o.y0-o.h,o.w,o.h);X.strokeStyle='rgba(255,255,255,.6)';X.lineWidth=2;X.strokeRect(x+1,GY-o.y0-o.h+1,o.w-2,o.h-2)}
+  if(o.k==='trou'){const g=X.createLinearGradient(0,GY,0,H);g.addColorStop(0,'#000');g.addColorStop(1,'#1b1440');rect(g,x,GY,o.w,H-GY);rect('rgba(255,255,255,.35)',x,GY,o.w,3)}
+  else if(o.k==='plat'){const y=GY-o.top,h=o.top-o.bot;rect(c,x,y,o.w,h);rect('rgba(255,255,255,.55)',x,y,o.w,5);X.strokeStyle='rgba(0,0,0,.35)';X.lineWidth=2;X.strokeRect(x+1,y+1,o.w-2,h-2);if(o.bot===0)for(let k=24;k<h;k+=24)rect('rgba(255,255,255,.25)',x,y+k,o.w,3)}
+  else if(o.k==='mat'){const top=GY-o.pole,drop=state==='win'?Math.min(timer*1.5,o.pole-70):0,fy=top+8+drop;rect('#e8e8f0',x+2,top,4,o.pole-34);rond('#ffd23f',x+4,top-3,7);X.fillStyle='#e8265f';tri(X,x+6,fy,x+54,fy+14,x+6,fy+28);rect('rgba(255,255,255,.7)',x+14,fy+9,8,8)}
+  else if(o.k==='vol'){rect(c,x,GY-o.y0-o.h,o.w,o.h);X.strokeStyle='rgba(255,255,255,.6)';X.lineWidth=2;X.strokeRect(x+1,GY-o.y0-o.h+1,o.w-2,o.h-2)}
   else if(o.k==='plaf'){const b=GY-o.c;rect(c,x,0,o.w,b-10);X.fillStyle=c;for(let q=0;q<o.w;q+=12)tri(X,x+q,b-10,x+q+12,b-10,x+q+6,b)}
   else if(o.k==='meteor'){const y=GY-(o.y0+Math.max(0,x-PX)*.55);X.strokeStyle='rgba(255,170,40,.55)';X.lineWidth=14;X.lineCap='round';X.beginPath();X.moveTo(x,y);X.lineTo(x+70,y-38);X.stroke();rond('#ff7a1a',x,y,13);rond('#ffe08a',x-3,y-3,6)}
   else{const l=o.k==='lave';const K=[[['#ff5a1f','#ffd23f'],['#2f8fe6','#bdf0ff']],[['#7a3b1d','#c98b5a'],['#ff8ad1','#ffe0f3']],[['#b04dff','#e0c8ff'],['#0b0b2a','#5ff2e0']]][lv/10|0][l?0:1];rect(K[0],x,GY,o.w,H-GY);rect(K[1],x,GY,o.w,5);for(let q=0;q<o.w;q+=22)rond(l?'#ffb02e':'#fff',x+q+11,GY+10+Math.sin(t+q)*4,4)}
@@ -575,7 +648,7 @@ function perso(){
   X.globalAlpha=1;X.save();
   const k=p.squash/10*.3;
   X.translate(PX+PS/2,GY-p.y-PS/2);
-  if(p.y>0)X.rotate(p.rot);else{X.translate(0,PS/2*k);X.scale(1+k,1-k)}
+  if(p.y>0&&!p.stand)X.rotate(p.rot);else{X.translate(0,PS/2*k);X.scale(1+k,1-k)}
   drawSkin(S.skin,X,-PS/2,-PS/2,PS);X.restore();
 }
 
@@ -620,8 +693,7 @@ function draw(){
   const my=Math.max(172,H*.4);
   X.restore();
   X.save();X.translate(W/2*(1-u),H*.4*(1-u));X.scale(u,u);
-  if(state==='ready'){txt(dif(lv),W/2,my-52,22);txt('Prêt ?',W/2,my,44);txt('Touche pour commencer',W/2,my+38,22);txt('Touche 2 fois = double saut',W/2,my+68,18)}
-  if(state==='over'){txt('Perdu !',W/2,my,44);txt('Touche pour rejouer',W/2,my+38,22)}
+  if(state==='ready'){txt(dif(lv),W/2,my-52,22);txt('Prêt ?',W/2,my,44);txt('Touche pour commencer',W/2,my+38,22);txt('Touche 2 fois = double saut',W/2,my+68,18);txt('Saute sur le drapeau à la fin !',W/2,my+94,18)}
   if(state==='paused'){txt('Pause',W/2,my,44)}
   if(state==='win'){txt(lv===29?'🏆 VICTOIRE TOTALE 🏆':lv%10===9?'🎉 Monde '+(lv/10+1|0)+' terminé ! 🎉':'Niveau '+(lv+1)+' terminé !',W/2,88,34);txt(L.msg,W/2,124,24);txt(etoiles(lv)+'   + '+gains+' 🪙',W/2,155,22)}
   X.restore();
@@ -663,7 +735,7 @@ function decor(){
 }
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 addEventListener('resize',decor);
-(function anime(){if($('#game').hidden)decor();setTimeout(()=>requestAnimationFrame(anime),30)})();
+(function anime(){if($('#game').hidden)decor();setTimeout(()=>requestAnimationFrame(anime),45)})();
 
 /* ===== MUSIQUE (mélodies créées pour le jeu) ===== */
 const AIRS={menu:[0,4,7,12,7,4,5,9,12,9,7,4,2,5,7,-1],jeu:[0,0,12,7,3,3,15,10,5,5,17,12,7,10,12,14]};
@@ -697,7 +769,11 @@ $('#play').onclick=e=>{e.target.blur();fullscreen();start(S.level)};
 $('#again').onclick=e=>{e.target.blur();reset('ready')};
 $('#next').onclick=e=>{e.target.blur();start(Math.min(LEVELS.length-1,lv+1))};
 const versCarte=()=>{quit();show('map')};
-$('#home').onclick=versCarte;$('#quit').onclick=versCarte;
+$('#home').onclick=versCarte;
+let quitWas=null;
+$('#quit').onclick=e=>{e.target.blur();quitWas=state;if(state==='play'){before='play';state='paused';$('#pause').textContent='Reprendre'}$('#confirm').hidden=false};
+$('#stay').onclick=()=>{$('#confirm').hidden=true;if(quitWas==='play'&&state==='paused'){state='play';$('#pause').textContent='Pause'}quitWas=null};
+$('#leave').onclick=()=>{$('#confirm').hidden=true;quitWas=null;versCarte()};
 $('#sound').onclick=()=>{S.mute=!S.mute;save();renderSettings();beep(520,.1)};
 $('#music').onclick=()=>{S.nomusic=!S.nomusic;save();renderSettings()};
 $('#raz').onclick=e=>{
@@ -715,7 +791,6 @@ function renderStore(){
     b.innerHTML='<span>'+nom+'</span><b>'+prix+'</b><small>'+(l?'Acheter':'Bientôt')+'</small>';b.onclick=()=>open(l,'_blank');g.append(b)});
 }
 try{const p=PACKS.find(x=>x[0]===new URLSearchParams(location.search).get('achat'));if(p){S.coins+=p[3];save();history.replaceState(null,'',location.pathname)}}catch(e){}
-$('#savequit').onclick=()=>{save();quit()};
 $('#sav').onclick=e=>{save();const b=e.target;b.textContent='💾 Sauvegardé ✅';setTimeout(()=>b.textContent='💾 Sauvegarder',1800)};
 show('menu');decor();
 </script>
